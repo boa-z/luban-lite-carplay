@@ -13,6 +13,8 @@ The operator confirmed wired and wireless CarPlay on D40 image SHA‑256 `098367
 
 ## Build and register hardware
 
+Both D213 profiles also include the experimental Android Auto TCP video backend. Provision the client certificate, key and peer certificate digest as described in the [shared application guide](../application/rt-thread/rt-carplay-demo/README.md#rt-thread-android-auto-video-receiver). On an independently configured network, run `aa_video start IPV4 PORT` from MSH. Check for video on the panel, then run `aa_video stop`. Confirm the local UI returns, the next CarPlay connection works, and the receiver reports video bytes and ACKs. These are physical acceptance steps. CI checks the linked command, receiver, lwIP adapter and MPP queue entry in the target ELF. The manifest records `rt_androidauto_commit`.
+
 Use Linux or WSL. Install the packages listed by the Firmware build workflow and the pinned Python requirements, then run `git lfs pull` and `git submodule update --init --recursive`.
 
 ```sh

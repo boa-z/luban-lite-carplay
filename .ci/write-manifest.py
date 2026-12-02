@@ -52,5 +52,7 @@ manifest = {
     "build_validation": "PASS",
     "hardware_validation": "NOT_RUN",
 }
+if "CONFIG_PROJECTION_RTTHREAD_AA_TCP=y" in Path(config).read_text().splitlines():
+    manifest["rt_androidauto_commit"] = git("packages/third-party/rt-androidauto", "rev-parse", "HEAD")
 (dest / "source-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 (dest / "firmware.config").write_bytes(Path(config).read_bytes())

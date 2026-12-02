@@ -28,6 +28,12 @@ def check(config, elf, nm):
         raise ValueError('Invalid wired ELF: missing={}, competing={}'.format(
             sorted(required - symbols), sorted(forbidden & symbols)))
     print('PASS: exclusive native NCM, n0 identity, short-IN fix; diagnostic tracing disabled')
+    if 'CONFIG_PROJECTION_RTTHREAD_AA_TCP=y' in values:
+        required = {'__fsym_aa_video', 'rtaa_lwip_socket_adopt', 'rtaa_receiver_poll',
+                    'androidauto_h264_submit', 'carplay_video_sink_frame_at'}
+        if required - symbols:
+            raise ValueError('Android Auto TCP video backend missing from ELF: {}'.format(sorted(required - symbols)))
+        print('PASS: Android Auto MSH entry, lwIP transport, receiver and shared video sink linked')
     demo_enabled = 'CONFIG_RTCARPLAY_VEHICLE_PROTOCOL_DEMO=y' in values
     demo_symbol = 'carplay_vehicle_protocol_demo_create'
     if demo_enabled:

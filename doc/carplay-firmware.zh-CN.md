@@ -13,6 +13,8 @@
 
 ## 构建与新增目标
 
+两种 D213 产品配置均包含实验性 Android Auto TCP 视频后端。按[共享应用说明](../application/rt-thread/rt-carplay-demo/README.zh-CN.md#rt-thread-android-auto-视频接收器)配置客户端证书、密钥及对端证书摘要。使用独立配置的网络，在 MSH 执行 `aa_video start IPV4 PORT`。上板检查视频画面后执行 `aa_video stop`，确认本地界面恢复、CarPlay 可重新连接，并记录视频字节数和 ACK。CI 检查目标 ELF 中的命令、接收器、lwIP 适配器和 MPP 队列入口，构建清单记录 `rt_androidauto_commit`。
+
 在 Linux 或 WSL 安装 Firmware build 工作流列出的工具和固定 Python 依赖，运行 `git lfs pull` 和 `git submodule update --init --recursive`。
 
 ```sh
