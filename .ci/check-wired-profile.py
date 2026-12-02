@@ -33,6 +33,9 @@ def check(config, elf, nm):
                     'androidauto_h264_submit', 'carplay_video_sink_frame_at'}
         if 'CONFIG_RTCARPLAY_AUDIO=y' in values:
             required.add('carplay_audio_sink_queue_pcm')
+        if 'CONFIG_RTCARPLAY_MICROPHONE=y' in values:
+            required.update(('carplay_pcm_mic_open', 'carplay_pcm_mic_next', 'carplay_pcm_mic_close',
+                             'rtaa_receiver_microphone', 'rtcp_audio_capture_read'))
         if {'CONFIG_RTCARPLAY_DEMO_LAUNCHER=y', 'CONFIG_RTCARPLAY_SINGLE_SCREEN_FUSION=y',
                 'CONFIG_RTCARPLAY_TOUCH_PANEL=y'} <= values:
             required.update(('androidauto_tcp_touch', 'rtaa_receiver_touch', 'rtaa_receiver_touch_cancel'))

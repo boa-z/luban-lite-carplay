@@ -7,7 +7,7 @@
     "module": "RTL8733BS",
     "driver": "realtek",
     "capabilities": ["wifi-ap", "wifi-sta", "bluetooth-br-edr"],
-    "features": ["wired-carplay", "wireless-carplay", "androidauto-tcp-video-experimental", "androidauto-pcm-playback-experimental", "internet-sharing", "ab-ota"],
+    "features": ["wired-carplay", "wireless-carplay", "androidauto-tcp-video-experimental", "androidauto-pcm-playback-experimental", "androidauto-microphone-experimental", "internet-sharing", "ab-ota"],
     "defconfig": "d21x_demo128-nand_rt-thread_rt-carplay-demo_rtl8733bs_defconfig",
     "boot_defconfig": "d21x_demo128-nand-carplay_baremetal_bootloader_defconfig",
     "partition_layout": "target/d21x/demo128-nand-carplay/pack/image_cfg.json",
@@ -16,6 +16,7 @@
     "required_config": {
       "AIC_WLAN_REALTEK": "y",
       "RTCARPLAY_AUDIO": "y",
+      "RTCARPLAY_MICROPHONE": "y",
       "PROJECTION_RTTHREAD_AA_TCP": "y",
       "AIC_WLAN_AIC8800": "n",
       "LPKG_BT_CLASSIC": "y",
@@ -36,7 +37,7 @@
     "module": "AIC8800D40",
     "driver": "aic8800-d80-sdio",
     "capabilities": ["wifi-ap", "wifi-sta", "bluetooth-br-edr"],
-    "features": ["wired-carplay", "wireless-carplay", "androidauto-tcp-video-experimental", "androidauto-pcm-playback-experimental", "ab-ota"],
+    "features": ["wired-carplay", "wireless-carplay", "androidauto-tcp-video-experimental", "androidauto-pcm-playback-experimental", "androidauto-microphone-experimental", "ab-ota"],
     "defconfig": "d21x_demo128-nand_rt-thread_rt-carplay-demo_aic8800d40_defconfig",
     "boot_defconfig": "d21x_demo128-nand-carplay_baremetal_bootloader_defconfig",
     "partition_layout": "target/d21x/demo128-nand-carplay/pack/image_cfg.json",
@@ -45,6 +46,7 @@
     "required_config": {
       "AIC_WLAN_AIC8800D40": "y",
       "RTCARPLAY_AUDIO": "y",
+      "RTCARPLAY_MICROPHONE": "y",
       "PROJECTION_RTTHREAD_AA_TCP": "y",
       "AIC_WLAN_AIC8800D40L": "n",
       "AIC_WLAN_REALTEK": "n",
