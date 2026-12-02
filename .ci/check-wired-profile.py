@@ -41,6 +41,8 @@ def check(config, elf, nm):
         if 'CONFIG_RTCARPLAY_MICROPHONE=y' in values:
             required.update(('carplay_pcm_mic_open', 'carplay_pcm_mic_next', 'carplay_pcm_mic_close',
                              'rtaa_receiver_microphone', 'rtcp_audio_capture_read'))
+        if 'CONFIG_RTCARPLAY_DEMO_LAUNCHER=y' in values:
+            required.update(('androidauto_phone_update', 'androidauto_phone_battery', 'androidauto_phone_reset'))
         if {'CONFIG_RTCARPLAY_DEMO_LAUNCHER=y', 'CONFIG_RTCARPLAY_SINGLE_SCREEN_FUSION=y',
                 'CONFIG_RTCARPLAY_TOUCH_PANEL=y'} <= values:
             required.update(('androidauto_tcp_touch', 'rtaa_receiver_touch', 'rtaa_receiver_touch_cancel'))
