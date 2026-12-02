@@ -27,6 +27,12 @@ source "packages/third-party/libmodbus/Kconfig"
 source "packages/third-party/ptpd/Kconfig"
 source "packages/third-party/cJSON-1.7.16/Kconfig"
 source "packages/third-party/mbedtls/Kconfig"
+if KERNEL_RTTHREAD && LPKG_USING_MBEDTLS
+config RTAA_MBEDTLS_INCLUDE
+    default "packages/third-party/mbedtls/mbedtls/include" if LPKG_USING_RT_ANDROIDAUTO
+
+source "packages/third-party/rt-androidauto/Kconfig"
+endif
 source "packages/third-party/marc_chacha20/Kconfig"
 source "packages/third-party/at24cxx/Kconfig"
 source "packages/third-party/zlib/Kconfig"
