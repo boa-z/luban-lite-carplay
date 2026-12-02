@@ -31,6 +31,9 @@ def check(config, elf, nm):
     if 'CONFIG_PROJECTION_RTTHREAD_AA_TCP=y' in values:
         required = {'__fsym_aa_video', 'rtaa_lwip_socket_adopt', 'rtaa_receiver_poll',
                     'androidauto_h264_submit', 'carplay_video_sink_frame_at'}
+        if {'CONFIG_RTCARPLAY_DEMO_LAUNCHER=y', 'CONFIG_RTCARPLAY_SINGLE_SCREEN_FUSION=y',
+                'CONFIG_RTCARPLAY_TOUCH_PANEL=y'} <= values:
+            required.update(('androidauto_tcp_touch', 'rtaa_receiver_touch', 'rtaa_receiver_touch_cancel'))
         if required - symbols:
             raise ValueError('Android Auto TCP video backend missing from ELF: {}'.format(sorted(required - symbols)))
         print('PASS: Android Auto MSH entry, lwIP transport, receiver and shared video sink linked')
