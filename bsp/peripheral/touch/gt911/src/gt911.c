@@ -251,8 +251,10 @@ static rt_size_t gt911_read_point(struct rt_touch_device *touch, void *buf,
     int16_t input_y = 0;
     int16_t input_w = 0;
 
-    static rt_uint8_t pre_touch = 0;
-    static int8_t pre_id[GT911_MAX_TOUCH] = { 0 };
+    rt_uint8_t present = 0;
+
+    if (read_num > GT911_MAX_TOUCH)
+        read_num = GT911_MAX_TOUCH;
 
     rt_memset(buf, 0, sizeof(struct rt_touch_data) * read_num);
 
@@ -290,32 +292,24 @@ static rt_size_t gt911_read_point(struct rt_touch_device *touch, void *buf,
     cmd[1] = (rt_uint8_t)(GT911_POINT1_REG & 0xFF);
 
     /* read point num is touch_num */
-    if (gt911_read_regs(&gt911_client, cmd, read_buf,
-                        read_num * GT911_POINT_INFO_NUM) != RT_EOK) {
+    if (touch_num && gt911_read_regs(&gt911_client, cmd, read_buf,
+                        touch_num * GT911_POINT_INFO_NUM) != RT_EOK) {
         LOG_D("read point failed\n");
         read_num = 0;
         goto exit_;
     }
 
-    if (pre_touch > touch_num) /* point up */
-    {
-        for (read_index = 0; read_index < pre_touch; read_index++) {
-            rt_uint8_t j;
-
-            for (j = 0; j < touch_num; j++) /* this time touch num */
-            {
-                read_id = read_buf[j * 8] & 0x0F;
-
-                if (pre_id[read_index] == read_id) /* this id is not free */
-                    break;
-
-                if (j >= touch_num - 1) {
-                    rt_uint8_t up_id;
-                    up_id = pre_id[read_index];
-                    gt911_touch_up(buf, up_id);
-                }
-            }
+    for (read_index = 0; read_index < touch_num; read_index++) {
+        read_id = read_buf[read_index * GT911_POINT_INFO_NUM] & 0x0f;
+        if (read_id >= GT911_MAX_TOUCH || (present & (1U << read_id))) {
+            read_num = 0;
+            goto exit_;
         }
+        present |= 1U << read_id;
+    }
+    for (read_index = 0; read_index < read_num; read_index++) {
+        if (s_tp_dowm[read_index] && !(present & (1U << read_index)))
+            gt911_touch_up(buf, read_index);
     }
 
     if (touch_num) /* point down */
@@ -330,7 +324,8 @@ static rt_size_t gt911_read_point(struct rt_touch_device *touch, void *buf,
         for (read_index = 0; read_index < touch_num; read_index++) {
             off_set = read_index * 8;
             read_id = read_buf[off_set] & 0x0f;
-            pre_id[read_index] = read_id;
+            if ((rt_size_t)read_id >= read_num)
+                continue;
             input_x =
                 read_buf[off_set + 1] | (read_buf[off_set + 2] << 8); /* x */
             input_y =
@@ -362,13 +357,7 @@ static rt_size_t gt911_read_point(struct rt_touch_device *touch, void *buf,
 
             gt911_touch_down(buf, read_id, input_x, input_y, input_w);
         }
-    } else if (pre_touch) {
-        for (read_index = 0; read_index < pre_touch; read_index++) {
-            gt911_touch_up(buf, pre_id[read_index]);
-        }
     }
-
-    pre_touch = touch_num;
 
 exit_:
     write_buf[0] = (rt_uint8_t)((GT911_READ_STATUS >> 8) & 0xFF);
