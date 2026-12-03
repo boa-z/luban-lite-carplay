@@ -49,6 +49,15 @@ def check(config, elf, nm):
         if required - symbols:
             raise ValueError('Android Auto TCP video backend missing from ELF: {}'.format(sorted(required - symbols)))
         print('PASS: Android Auto MSH entry, lwIP transport, receiver and shared video sink linked')
+    if 'CONFIG_PROJECTION_RTTHREAD_AA_WIRELESS=y' in values:
+        required = {'androidauto_wireless_open', 'rtcp_wifi_lubanlite_aa_start',
+                    'rtcp_bt_lubanlite_aa_listen', 'rtaa_wireless_begin',
+                    'rtaa_wireless_begin_versioned'}
+        if 'CONFIG_RTCARPLAY_DEMO_LAUNCHER=y' in values:
+            required.add('androidauto_projection_select')
+        if required - symbols:
+            raise ValueError('Android Auto wireless backend missing from ELF: {}'.format(sorted(required - symbols)))
+        print('PASS: Android Auto Bluetooth, WPP and Wi-Fi backends linked')
     demo_enabled = 'CONFIG_RTCARPLAY_VEHICLE_PROTOCOL_DEMO=y' in values
     demo_symbol = 'carplay_vehicle_protocol_demo_create'
     if demo_enabled:
