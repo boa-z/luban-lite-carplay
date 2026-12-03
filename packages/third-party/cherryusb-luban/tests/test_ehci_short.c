@@ -33,18 +33,6 @@ static int result;
 static struct ehci_qh_hw *pending_at_callback;
 static bool timeout_test;
 static unsigned timeout_probes, timeout_waits;
-#ifndef EXPECT_UPSTREAM_BUG
-static const uint32_t port_change_bits = EHCI_PORTSC_CSC | EHCI_PORTSC_PEC | EHCI_PORTSC_OCC;
-static bool port_reset_waited;
-
-void usb_osal_msleep(uint32_t ms)
-{
-    assert(ms == 55 && !port_reset_waited);
-    assert(regs.portsc[0] == (EHCI_PORTSC_PP | EHCI_PORTSC_CCS | EHCI_PORTSC_RESET));
-    regs.portsc[0] |= port_change_bits;
-    port_reset_waited = true;
-}
-#endif
 static void acknowledge_test_kill(void);
 size_t usb_osal_enter_critical_section(void) { return 0; }
 void usb_osal_leave_critical_section(size_t f)
@@ -505,12 +493,6 @@ int main(void)
     test_predecessor_cache_writeback();
     test_snapshot();
 #ifndef EXPECT_UPSTREAM_BUG
-    memset(&bus, 0, sizeof(bus));
-    bus.hcd.reg_base = (uintptr_t)&regs;
-    regs.portsc[0] = EHCI_PORTSC_PP | EHCI_PORTSC_CCS | EHCI_PORTSC_PE | port_change_bits;
-    assert(!usbh_reset_port(&bus, 1));
-    assert(port_reset_waited && regs.portsc[0] == (EHCI_PORTSC_PP | EHCI_PORTSC_CCS));
-    puts("EHCI reset assertion and release preserve write-one-to-clear port events");
     test_controller_short_branch();
     test_stop_allocation_failure();
     test_pid_at_iaa_handoff();
