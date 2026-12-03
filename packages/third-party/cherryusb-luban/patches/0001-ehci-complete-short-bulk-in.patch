@@ -222,7 +222,45 @@
  }
  
  static int usbh_reset_port(struct usbh_bus *bus, const uint8_t port)
-@@ -1323,6 +1419,12 @@
+@@ -769,12 +865,14 @@
+     }
+ #endif
++    const uint32_t change_bits = EHCI_PORTSC_CSC | EHCI_PORTSC_PEC | EHCI_PORTSC_OCC;
+     regval = EHCI_HCOR->portsc[port - 1];
+-    regval &= ~EHCI_PORTSC_PE;
++    regval &= ~(EHCI_PORTSC_PE | change_bits);
+     regval |= EHCI_PORTSC_RESET;
+     EHCI_HCOR->portsc[port - 1] = regval;
+     usb_osal_msleep(55);
+ 
+-    EHCI_HCOR->portsc[port - 1] &= ~EHCI_PORTSC_RESET;
++    regval = EHCI_HCOR->portsc[port - 1];
++    EHCI_HCOR->portsc[port - 1] = regval & ~(EHCI_PORTSC_RESET | change_bits);
+     while ((EHCI_HCOR->portsc[port - 1] & EHCI_PORTSC_RESET) != 0) {
+         usb_osal_msleep(1);
+         timeout++;
+@@ -1152,7 +1250,10 @@
+                         EHCI_HCOR->portsc[port - 1] |= EHCI_PORTSC_PP;
+                         break;
+-                    case HUB_PORT_FEATURE_RESET:
+-                        usbh_reset_port(bus, port);
++                    case HUB_PORT_FEATURE_RESET: {
++                        int ret = usbh_reset_port(bus, port);
++                        if (ret < 0) {
++                            return ret;
++                        }
+ #ifdef CONFIG_USB_EHCI_WITH_OHCI
+                         if (!(EHCI_HCOR->portsc[port - 1] & EHCI_PORTSC_PE)) {
+                             EHCI_HCOR->portsc[port - 1] |= EHCI_PORTSC_OWNER;
+@@ -1165,6 +1266,7 @@
+                         }
+ #endif
+                         break;
++                    }
+ 
+                     default:
+                         return -USB_ERR_NOTSUPP;
+@@ -1323,6 +1425,12 @@
      }
      return ret;
  errout_timeout:
@@ -235,7 +273,7 @@
      urb->timeout = 0;
      usbh_kill_urb(urb);
      return ret;
-@@ -1353,7 +1455,6 @@
+@@ -1353,7 +1461,6 @@
          return -USB_ERR_INVAL;
      }
  
@@ -243,7 +281,7 @@
  
      if ((USB_GET_ENDPOINT_TYPE(urb->ep->bmAttributes) == USB_ENDPOINT_TYPE_CONTROL) || (USB_GET_ENDPOINT_TYPE(urb->ep->bmAttributes) == USB_ENDPOINT_TYPE_BULK)) {
  #if defined(CONFIG_USB_EHCI_DESC_DCACHE_ENABLE)
-@@ -1363,7 +1464,10 @@
+@@ -1363,7 +1470,10 @@
          while ((qh != &g_async_qh_head[bus->hcd.hcd_id]) && qh) {
              if (qh->urb == urb) {
                  remove_in_iaad = true;
@@ -255,7 +293,7 @@
              }
              qh = EHCI_ADDR2QH(qh->hw.hlp);
          }
-@@ -1374,20 +1478,21 @@
+@@ -1374,20 +1484,21 @@
          qh = EHCI_ADDR2QH(g_periodic_qh_head[bus->hcd.hcd_id].hw.hlp);
          while (qh) {
              if (qh->urb == urb) {
@@ -280,7 +318,7 @@
  
      qh = (struct ehci_qh_hw *)urb->hcpriv;
      urb->errorcode = -USB_ERR_SHUTDOWN;
-@@ -1457,6 +1562,11 @@
+@@ -1457,6 +1568,11 @@
      }
  }
  
@@ -292,7 +330,7 @@
  void USBH_IRQHandler(uint8_t busid)
  {
      uint32_t usbsts;
-@@ -1466,6 +1576,16 @@
+@@ -1466,6 +1582,16 @@
  
      usbsts = EHCI_HCOR->usbsts & EHCI_HCOR->usbintr;
      EHCI_HCOR->usbsts = usbsts;
@@ -309,7 +347,7 @@
  
      if (usbsts & EHCI_USBSTS_INT) {
          ehci_scan_async_list(bus);
-@@ -1505,7 +1625,7 @@
+@@ -1505,7 +1631,7 @@
      if (usbsts & EHCI_USBSTS_IAA) {
          for (uint8_t index = 0; index < CONFIG_USB_EHCI_QH_NUM; index++) {
              struct ehci_qh_hw *qh = &ehci_qh_pool[bus->hcd.hcd_id][index];

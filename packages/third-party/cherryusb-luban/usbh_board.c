@@ -6,6 +6,13 @@
 #include <aic_time.h>
 #else
 #include <rtthread.h>
+
+static void host_event(uint8_t bus, uint8_t hub, uint8_t port, uint8_t interface, uint8_t event)
+{
+    (void)interface;
+    if (event == USBH_EVENT_DEVICE_CONNECTED)
+        USB_LOG_INFO("Port attached before reset: Bus %u, Hub %u, Port %u\r\n", bus, hub, port);
+}
 #endif
 #ifdef KERNEL_BAREMETAL
 #if defined(LPKG_CHERRYUSB_OTG) && !defined(AIC_BOOTLOADER)
@@ -40,7 +47,7 @@ static int usbh_init(void)
 #ifdef KERNEL_BAREMETAL
     rc = start_bus(busid++, USB_HOST0_BASE);
 #else
-    rc = usbh_initialize(busid++, USB_HOST0_BASE, NULL);
+    rc = usbh_initialize(busid++, USB_HOST0_BASE, host_event);
 #endif
     if (rc) return rc;
 #endif
@@ -48,7 +55,7 @@ static int usbh_init(void)
 #ifdef KERNEL_BAREMETAL
     rc = start_bus(busid++, USB_HOST1_BASE);
 #else
-    rc = usbh_initialize(busid++, USB_HOST1_BASE, NULL);
+    rc = usbh_initialize(busid++, USB_HOST1_BASE, host_event);
 #endif
     if (rc) return rc;
 #endif
