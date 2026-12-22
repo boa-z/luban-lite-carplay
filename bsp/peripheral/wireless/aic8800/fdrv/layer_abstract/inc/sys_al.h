@@ -10,13 +10,18 @@
 #include "compiler.h"
 #include "aic_plat_types.h"
 
-#define TCPIP_PRIORITY              (20)
-#define TASK_END_PRIO               (20)
+/* RT-Thread priorities are lower-is-higher.  Keep all driver workers ahead
+ * of the continuous CarPlay audio/mic workers (priority 13) while leaving
+ * lwIP TCP/IP processing ahead of the data plane. */
+#define TCPIP_PRIORITY              (9)
+#define TASK_END_PRIO               (9)
 #define DYNAMIC_PRIORITY            (0)
 
 /* Task Priority */
 #define SDIO_DATRX_PRIORITY         (TCPIP_PRIORITY-1)
-#define SDIO_OOBIRQ_PRIORITY        (TCPIP_PRIORITY-15)
+/* Keep OOB IRQ worker at its existing high priority: the base-minus-15
+ * formula is no longer usable with TCPIP_PRIORITY=9. */
+#define SDIO_OOBIRQ_PRIORITY        (5)
 #define SDIO_PWRCLT_PRIORITY        (TCPIP_PRIORITY+3)
 #define FHOST_CNTRL_PRIORITY        (TCPIP_PRIORITY+1)
 #define FHOST_WPA_PRIORITY          (TCPIP_PRIORITY+2)

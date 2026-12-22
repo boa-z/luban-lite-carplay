@@ -7,7 +7,7 @@
 | 硬件目标 | 无线路径 | 固件功能 |
 | --- | --- | --- |
 | `d213-demo128-nand-carplay-rtl8733bs` | Realtek SDIO，H:5 BR/EDR | 有线和无线 CarPlay、以太网共享、A/B OTA |
-| `d213-demo128-nand-carplay-aic8800d40` | AIC8800 D80 系列 SDIO 固件，H:4 BR/EDR | 有线和无线 CarPlay、A/B OTA |
+| `d213-demo128-nand-carplay-aic8800d40` | AIC8800 D80 系列 SDIO 固件，H:4 BR/EDR | 有线和无线 CarPlay、以太网共享、A/B OTA |
 
 用户确认 `c59d3cc3` 生成的 D40 镜像通过有线和无线 CarPlay，IMG SHA‑256 为 `098367850f4a45b821813bc9266b0f0b66b4b09fb65e76fe8342d411b0ee5dec`。后续镜像需要各自的上板记录。D40L 保留独立 WLAN 选项，无法选择 D40 的 Classic 主机。D80 是已上板 D40 配置使用的 SDK SDIO 产品和固件系列标识。
 
@@ -25,6 +25,43 @@ bash .ci/build-firmware.sh d213-demo128-nand-carplay-aic8800d40
 脚本支持单独运行 `build` 和 `verify`。产物在 `output/ci/<target>/`，日志在 `output/ci-logs/<target>/`。本地锁串行化共享 `.config` 和打包目录的构建。需要并行时使用不同检出目录。GitHub Actions 每个目标使用独立任务，输入可选目标 ID 或 `all`。
 
 新增目标时提供 BSP 和 Bootloader、应用 defconfig，再向 `.ci/hardware-targets.json` 增加目标描述、无线驱动和能力、固件功能、分区布局、工具链前缀与配置断言。互不兼容的升级域使用不同的 OTA 兼容 ID，并与 `RTCARPLAY_OTA_COMPAT` 一致。现有 CPIO 实现覆盖 D213 的 OS/Rodata 布局。新布局或镜像格式需要对应实现和验证器。
+
+两种 D213 配置均启用 `RTCARPLAY_INTERNET_SHARE`、`RTCARPLAY_INTERNET_WAN="e0"` 以及共同的 GMAC0/RTL8201F 板级设置。目标注册表同时校验 GMAC0、PHY 地址/复位/RMII/时钟、DHCP/DHCPD 选项和各无线模组的 `RT_WLAN_PROT_LWIP_PBUF_FORCE`（RTL8733BS 开启，AIC8800D40 关闭）。Host 回归命令：
+
+```sh
+cmake -S .ci/internet-share -B build/internet-share -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/internet-share --parallel
+ctest --test-dir build/internet-share --output-on-failure
+cmake -S packages/third-party/lwip-napt -B build/lwip-napt \
+    -DCMAKE_BUILD_TYPE=Debug \
+    -DLWIP_DIR="$PWD/kernel/rt-thread/components/net/lwip/lwip-2.1.2" \
+    -DLWIP_NAPT_HOST_TESTS=ON
+cmake --build build/lwip-napt --parallel
+ctest --test-dir build/lwip-napt --output-on-failure
+```
+
+### 以太网共享与 Siri 上板验证
+
+烧录完整 AIC8800D40 IMG，将以太网接入可访问互联网的 DHCP 网络，并让 iPhone 连接 CarPlay AP。在 MSH 执行：
+
+```text
+ifconfig
+carplay_net status
+internet_share
+carplay_connection status
+carplay_status
+```
+
+检测完成后预期共享日志（地址和计数随实际网络变化）：
+
+```text
+internet_share: WAN=e0 link=1 address=<wan-ip> probe=1 sharing=1
+internet_share: NAT out=<n> in=<n> rejected=<n>; DNS via upstream; iPhone route NOT_VERIFIED
+```
+
+在 AP 客户端确认 DHCP 路由器和 DNS 选项通告 AP 地址及上游解析器。关闭 iPhone 蜂窝后访问外部 HTTPS 站点，检查 `internet_share` 出向/入向计数增长，并通过镜像端口或抓包确认转换后的流量。拔插以太网、重新获取 WAN 地址，确认共享关闭并在新探测成功后恢复。同时确认有线和无线 CarPlay/Android Auto 投屏、音视频、触摸和重连正常。
+
+Siri/Opus 卡顿回归：启动无线 CarPlay，播放媒体，连续触发至少 30 秒 Siri 后返回媒体。预期串口包含 `[carplay-mic] started dmic0=48000/stereo target=48000 codec=2 packet=960`；不得再出现 `[carplay-aud] gap lane=4 ... delta=480` 和 `[AIC_I]node is null`，也不应出现 `aicmac_rt_tx no enough desc for transmit` 或大量 `[AIC_I]Interrupt but no data`。镜像保留厂商 `CONFIG_RXTASK_INSDIO=1` 的 SDIO IRQ 线程 RX 路径（`sdio_rx_node_sema initial count:40`），并将 AIC8800 worker 优先级提高到音频/麦克风之上以消除日志显示的饥饿。Host 测试和 CI 仅验证软件行为；请记录准确镜像 SHA-256、iPhone/iOS 版本和原始串口日志。接入网线后预期出现一次 `Port 0 link UP!` 并保持；未拔线却反复 `link DOWN!` 表明物理/PHY 问题，需同时采集 `ifconfig` 和 `internet_share`。新镜像的实机共享、Siri 和性能验收在完成该上板记录前仍为 `NOT_RUN`。
 
 ## 发布与验收
 

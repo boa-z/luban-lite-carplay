@@ -54,6 +54,7 @@ struct lwip_prot_des
 static void netif_is_ready(struct rt_work *work, void *parameter)
 {
     ip_addr_t ip_addr_zero = { 0 };
+    ip_addr_t current_ip = { 0 };
     struct rt_wlan_device *wlan = parameter;
     struct lwip_prot_des *lwip_prot = (struct lwip_prot_des *)wlan->prot;
     struct eth_device *eth_dev;
@@ -78,22 +79,29 @@ static void netif_is_ready(struct rt_work *work, void *parameter)
     eth_dev = &lwip_prot->eth;
     rt_timer_stop(&lwip_prot->timer);
 
-    if (ip_addr_cmp(&(eth_dev->netif->ip_addr), &ip_addr_zero) != 0)
+    /* Snapshot the address on the lwIP core thread before using it outside
+     * the core lock, particularly while netif setup/teardown can run. */
+    LOCK_TCPIP_CORE();
+    if (eth_dev->netif != RT_NULL)
+        current_ip = eth_dev->netif->ip_addr;
+    UNLOCK_TCPIP_CORE();
+
+    if (ip_addr_cmp(&current_ip, &ip_addr_zero) != 0)
     {
         rt_timer_start(&lwip_prot->timer);
         goto exit;
     }
     rt_memset(&ip_addr, 0, sizeof(ip_addr));
 #if LWIP_IPV4 && LWIP_IPV6
-    if (eth_dev->netif->ip_addr.type == IPADDR_TYPE_V4)
+    if (current_ip.type == IPADDR_TYPE_V4)
     {
-        ip_addr[0] = ip4_addr_get_u32(&eth_dev->netif->ip_addr.u_addr.ip4);
+        ip_addr[0] = ip4_addr_get_u32(&current_ip.u_addr.ip4);
         buff.data = &ip_addr[0];
         buff.len = sizeof(ip_addr[0]);
     }
-    else if (eth_dev->netif->ip_addr.type == IPADDR_TYPE_V6)
+    else if (current_ip.type == IPADDR_TYPE_V6)
     {
-        *(ip6_addr_t *)(&ip_addr[0]) = eth_dev->netif->ip_addr.u_addr.ip6;
+        *(ip6_addr_t *)(&ip_addr[0]) = current_ip.u_addr.ip6;
         buff.data = ip_addr;
         buff.len = sizeof(ip_addr);
     }
@@ -103,11 +111,11 @@ static void netif_is_ready(struct rt_work *work, void *parameter)
     }
 #else
 #if LWIP_IPV4
-    ip_addr[0] = ip4_addr_get_u32(&eth_dev->netif->ip_addr);
+    ip_addr[0] = ip4_addr_get_u32(&current_ip);
     buff.data = &ip_addr[0];
     buff.len = sizeof(ip_addr[0]);
 #else
-    *(ip_addr_t *)(&ip_addr[0]) = eth_dev->netif->ip_addr;
+    *(ip_addr_t *)(&ip_addr[0]) = current_ip;
     buff.data = ip_addr;
     buff.len = sizeof(ip_addr);
 #endif
@@ -120,7 +128,7 @@ static void netif_is_ready(struct rt_work *work, void *parameter)
     }
     rt_memset(str, 0, IPADDR_STRLEN_MAX);
     rt_enter_critical();
-    rt_memcpy(str, ipaddr_ntoa(&(eth_dev->netif->ip_addr)), IPADDR_STRLEN_MAX);
+    rt_memcpy(str, ipaddr_ntoa(&current_ip), IPADDR_STRLEN_MAX);
     rt_exit_critical();
     LOG_I("Got IP address : %s", str);
 exit:
@@ -195,9 +203,11 @@ static void netif_set_connected(void *parameter)
             {
                 char netif_name[RT_NAME_MAX];
 
+                LOCK_TCPIP_CORE();
                 rt_memset(netif_name, 0, sizeof(netif_name));
                 rt_memcpy(netif_name, eth_dev->netif->name, sizeof(eth_dev->netif->name));
                 dhcpd_start(netif_name);
+                UNLOCK_TCPIP_CORE();
             }
 #endif
         }
@@ -209,17 +219,19 @@ static void netif_set_connected(void *parameter)
         rt_timer_stop(&lwip_prot->timer);
 #ifdef RT_LWIP_DHCP
         {
-            ip_addr_t ip_addr = { 0 };
+            ip4_addr_t ip4_zero = { 0 };
             netifapi_dhcp_stop(eth_dev->netif);
-            netif_set_addr(eth_dev->netif, &ip_addr, &ip_addr, &ip_addr);
+            netifapi_netif_set_addr(eth_dev->netif, &ip4_zero, &ip4_zero, &ip4_zero);
         }
 #endif
 #ifdef LWIP_USING_DHCPD
         {
             char netif_name[RT_NAME_MAX];
+            LOCK_TCPIP_CORE();
             rt_memset(netif_name, 0, sizeof(netif_name));
             rt_memcpy(netif_name, lwip_prot->eth.netif->name, sizeof(lwip_prot->eth.netif->name));
             dhcpd_stop(netif_name);
+            UNLOCK_TCPIP_CORE();
         }
 #endif
     }
@@ -550,7 +562,7 @@ static struct rt_wlan_prot *rt_wlan_lwip_protocol_register(struct rt_wlan_prot *
     rt_sprintf(timer_name, "timer_%s", eth_name);
     rt_timer_init(&lwip_prot->timer, timer_name, timer_callback, wlan, rt_tick_from_millisecond(1000),
                     RT_TIMER_FLAG_SOFT_TIMER | RT_TIMER_FLAG_ONE_SHOT);
-    netif_set_up(eth->netif);
+    netifapi_netif_set_up(eth->netif);
     LOG_I("eth device init ok name:%s", eth_name);
 #ifdef RT_USING_NETDEV
     wlan->netdev = netdev_get_by_name(eth_name);
@@ -590,9 +602,11 @@ static void rt_wlan_lwip_protocol_unregister(struct rt_wlan_prot *prot, struct r
 #ifdef LWIP_USING_DHCPD
     {
         char netif_name[RT_NAME_MAX];
+        LOCK_TCPIP_CORE();
         rt_memset(netif_name, 0, sizeof(netif_name));
         rt_memcpy(netif_name, lwip_prot->eth.netif->name, sizeof(lwip_prot->eth.netif->name));
         dhcpd_stop(netif_name);
+        UNLOCK_TCPIP_CORE();
     }
 #endif
     eth_device_deinit(&lwip_prot->eth);

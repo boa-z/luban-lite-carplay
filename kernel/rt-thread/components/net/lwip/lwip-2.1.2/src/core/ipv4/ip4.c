@@ -318,6 +318,13 @@ ip4_forward(struct pbuf *p, struct ip_hdr *iphdr, struct netif *inp)
   }
 #endif /* IP_FORWARD_ALLOW_TX_ON_RX_NETIF */
 
+  /* Reject shared/read-only buffers before TTL and checksum are modified. */
+#if IP_NAPT
+  if (!napt_policy_forward_prepare(p)) {
+    goto return_noroute;
+  }
+#endif
+
   /* decrement TTL */
   IPH_TTL_SET(iphdr, IPH_TTL(iphdr) - 1);
   /* send ICMP if TTL == 0 */

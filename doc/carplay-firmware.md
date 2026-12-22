@@ -7,7 +7,7 @@
 | Hardware target | Radio path | Firmware features |
 | --- | --- | --- |
 | `d213-demo128-nand-carplay-rtl8733bs` | Realtek SDIO, H:5 BR/EDR | Wired and wireless CarPlay, Ethernet sharing, A/B OTA |
-| `d213-demo128-nand-carplay-aic8800d40` | AIC8800 D80-family SDIO firmware and H:4 BR/EDR | Wired and wireless CarPlay, A/B OTA |
+| `d213-demo128-nand-carplay-aic8800d40` | AIC8800 D80-family SDIO firmware and H:4 BR/EDR | Wired and wireless CarPlay, Ethernet sharing, A/B OTA |
 
 The operator confirmed wired and wireless CarPlay on D40 image SHA‑256 `098367850f4a45b821813bc9266b0f0b66b4b09fb65e76fe8342d411b0ee5dec` built from `c59d3cc3`. New images require separate board evidence. D40L has a separate WLAN selection and cannot select the D40 Classic host. D80 identifies the SDK's SDIO product and firmware family used by the board-tested D40 radio profile.
 
@@ -25,6 +25,43 @@ bash .ci/build-firmware.sh d213-demo128-nand-carplay-aic8800d40
 The script accepts `build` and `verify` as separate phases. Results are in `output/ci/<target>/` and logs are in `output/ci-logs/<target>/`. A lock serializes builds sharing `.config` and the pack directory. Use separate checkouts for parallel local builds. GitHub Actions uses a fresh job per target and accepts an ID or `all`.
 
 For a new target, add its BSP and boot/application defconfigs, then add an entry in `.ci/hardware-targets.json` with its platform, board, storage, radio, driver, capabilities, features, partition layout, toolchain prefix, and configuration checks. Use a distinct OTA compatibility ID and matching `RTCARPLAY_OTA_COMPAT` for each incompatible update domain. The existing CPIO writer covers the D213 OS/Rodata layout. A different layout or image format needs a corresponding implementation and verifier.
+
+Both D213 profiles enable `RTCARPLAY_INTERNET_SHARE` with `RTCARPLAY_INTERNET_WAN="e0"` and the shared GMAC0/RTL8201F board settings. Their registry entries assert the GMAC0, PHY address/reset/RMII/clock and DHCP/DHCPD options as well as the per-radio `RT_WLAN_PROT_LWIP_PBUF_FORCE` setting (RTL8733BS on, AIC8800D40 off). Host regressions run with:
+
+```sh
+cmake -S .ci/internet-share -B build/internet-share -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/internet-share --parallel
+ctest --test-dir build/internet-share --output-on-failure
+cmake -S packages/third-party/lwip-napt -B build/lwip-napt \
+  -DCMAKE_BUILD_TYPE=Debug \
+  -DLWIP_DIR="$PWD/kernel/rt-thread/components/net/lwip/lwip-2.1.2" \
+  -DLWIP_NAPT_HOST_TESTS=ON
+cmake --build build/lwip-napt --parallel
+ctest --test-dir build/lwip-napt --output-on-failure
+```
+
+### Ethernet sharing and Siri board validation
+
+Flash the full AIC8800D40 IMG, connect Ethernet to a DHCP network with Internet access, and join the CarPlay AP from an iPhone. In MSH run:
+
+```text
+ifconfig
+carplay_net status
+internet_share
+carplay_connection status
+carplay_status
+```
+
+Expected sharing output after the probe completes (the address and counters vary):
+
+```text
+internet_share: WAN=e0 link=1 address=<wan-ip> probe=1 sharing=1
+internet_share: NAT out=<n> in=<n> rejected=<n>; DNS via upstream; iPhone route NOT_VERIFIED
+```
+
+On the AP client, confirm the DHCP router and DNS options advertise the AP address and upstream resolver. With iPhone cellular data disabled, load an external HTTPS site, check `internet_share` inbound/outbound counters advance, and mirror/capture Ethernet to confirm translated traffic. Unplug and reconnect Ethernet, renew WAN DHCP, and confirm sharing closes and then reopens after a fresh probe. Check wired and wireless CarPlay/Android Auto projection, audio/video/touch and reconnect remain functional.
+
+For the Siri/Opus stutter regression, start wireless CarPlay, play media, trigger Siri for at least 30 seconds, then return to media. Expected serial output includes `[carplay-mic] started dmic0=48000/stereo target=48000 codec=2 packet=960`; `[carplay-aud] gap lane=4 ... delta=480` and `[AIC_I]node is null` must not recur. `aicmac_rt_tx no enough desc for transmit` must not appear during the run, and `[AIC_I]Interrupt but no data` must not flood the console. The image keeps the vendor `CONFIG_RXTASK_INSDIO=1` SDIO IRQ-thread RX path (`sdio_rx_node_sema initial count:40`) and prioritizes AIC8800 workers above audio/mic for the observed starvation. Host tests and CI verify software behavior only; record the exact image SHA-256, iPhone/iOS version and raw serial logs. If Ethernet is cabled, expect one `Port 0 link UP!` line that remains up; repeated `link DOWN!` without unplugging indicates a physical/PHY issue and should be captured together with `ifconfig` and `internet_share`. Physical sharing, Siri and performance acceptance for a new IMG remains `NOT_RUN` until that board run is recorded.
 
 ## Promote and validate
 

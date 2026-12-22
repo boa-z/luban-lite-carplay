@@ -38,7 +38,7 @@
 ## SDK 保留项与回归
 
 - WLAN 保留同步取消、悬挂定时器预防和工作对象生命周期修复。移除 RT-Thread 通用对象追踪、清空对象表的恢复逻辑、失效指针定时器诊断。
-- lwIP 保留可选 NAPT 的输入、转发及接口销毁钩子、DHCP 选项、SNTP 回包检查、队列和套接字配置。启用 `RTCARPLAY_INTERNET_SHARE` 时，从 BSD-3-Clause 子模块 `packages/third-party/lwip-napt` 编译转换器和转发策略。RTL8733BS 保持 128 条映射且关闭静态端口映射，AIC8800D40 关闭共享功能。Demo 负责上游探测、DHCP/DNS 选项与接口选择。`RT_LWIP_MDNS` 独立控制 mDNS。
+- lwIP 保留可选 NAPT 的输入、转发及接口销毁钩子、DHCP 选项、SNTP 回包检查、队列和套接字配置。启用 `RTCARPLAY_INTERNET_SHARE` 时，从 BSD-3-Clause 子模块 `packages/third-party/lwip-napt` 编译转换器和转发策略；两种 D213 配置均启用共享（128 条映射、关闭静态端口映射），复用同一套 GMAC0/RTL8201F 板级设置。RTL8733BS 保持 `RT_WLAN_PROT_LWIP_PBUF_FORCE`，AIC8800D40 使用 WLAN 驱动自带接收缓冲区。Demo 负责上游探测、DHCP/DNS 选项与接口选择。NAPT 对共享、只读或自定义的入向 pbuf 链进行复制或拒绝，并在修改 TTL/校验和前拒绝不可写出向包；WLAN lwIP 适配层以 Core 锁串行化 netif 及 DHCP 服务变更。`RT_LWIP_MDNS` 独立控制 mDNS。
 - 无线与蓝牙保留 D40/D40L 选型、AP/STA 和 Vendor IE 适配、Realtek 接收缓冲区所有权、BR/EDR 和设置表。D40L 配置独立验证 WLAN，D40 Classic 仅用于 D40。
 - Mbed TLS 和 WebClient 保留 RV64 MPI、AES-CTR 后端、出口网卡绑定和 TLS 校验。板级 OTA 仍需实测时间、证书及更新服务器。
 - BSP/MPP/LVGL 保留 VSync 计数、H.264 缺失 SPS 处理、GUI 启动和触摸唯一所有者。需要实测 Fusion、音视频和触摸的性能与行为。
@@ -58,6 +58,14 @@ git submodule update --init --recursive
 cmake -S .ci/internet-share -B build/internet-share -DCMAKE_BUILD_TYPE=Debug
 cmake --build build/internet-share --parallel
 ctest --test-dir build/internet-share --output-on-failure
+cmake -S packages/third-party/lwip-napt -B build/lwip-napt \
+  -DCMAKE_BUILD_TYPE=Debug \
+  -DLWIP_DIR="$PWD/kernel/rt-thread/components/net/lwip/lwip-2.1.2" \
+  -DLWIP_NAPT_HOST_TESTS=ON
+cmake --build build/lwip-napt --parallel
+ctest --test-dir build/lwip-napt --output-on-failure
 ```
 
-上板时记录镜像 SHA256、板卡型号和 iPhone/iOS 版本。在 RTL8733BS 上检查有线和无线投屏、音视频及断线重连，并检查 AP/STA、DHCP、DNS、mDNS 和本地路由。接入上游后，使用 `ifconfig`、`internet_share` 和 `carplay_connection status` 观察状态。关闭手机蜂窝数据，通过 WAN 抓包和 NAPT 双向计数确认共享。拔插 WAN 并让上游重新获取地址，验证重新探测后可以恢复。AIC8800D40 保持共享关闭，复测本地通信和投屏。抓包步骤见 [Demo 上板验证](../application/rt-thread/rt-carplay-demo/docs/zh-CN/internet-sharing.md)。
+网关测试使用实际 SDK lwIP Core 与转换器；`.ci/internet-share` 中路由和监督器测试覆盖 Demo 策略与上下文。
+
+上板时记录镜像 SHA256、板卡型号、iPhone/iOS 版本、原始串口日志和抓包。在 RTL8733BS 与 AIC8800D40 上均检查有线和无线投屏、音视频、Siri 打断及断线重连，并检查 AP/STA、DHCP、DNS、mDNS 和本地路由。接入上游后，使用 `ifconfig`、`internet_share` 和 `carplay_connection status` 观察状态。关闭手机蜂窝数据，通过 WAN 抓包和 NAPT 双向计数确认共享。拔插 WAN 并让上游重新获取地址，验证重新探测后可以恢复。AIC8800D40 还需按[固件指南](carplay-firmware.zh-CN.md#以太网共享与-siri-上板验证)检查 Siri/Opus 卡顿日志判据。新 AIC8800D40 镜像在完成该上板记录前仍为 `NOT_RUN`。抓包步骤见 [Demo 上板验证](../application/rt-thread/rt-carplay-demo/docs/zh-CN/internet-sharing.md)。
