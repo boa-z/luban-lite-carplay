@@ -42,7 +42,7 @@ ctest --test-dir build/lwip-napt --output-on-failure
 
 ### Ethernet sharing and Siri board validation
 
-On D213EC-DEMO V4.0, fit jumper J15 before powering up. It supplies the Ethernet PHY and the KEYADC pull-up (R157). The board owner confirmed that wireless CarPlay Internet sharing works with AIC8800D40 after fitting the missing jumper.
+On D213EC-DEMO V4.0, fit jumper J15 before powering up. It supplies the Ethernet PHY and the KEYADC pull-up (R157). The board owner confirmed that fitting J15 restored the board keys and enabled wireless CarPlay Internet sharing with AIC8800D40.
 
 Flash the full AIC8800D40 IMG, connect Ethernet to a DHCP network with Internet access, and join the CarPlay AP from an iPhone. In MSH run:
 

@@ -42,7 +42,7 @@ ctest --test-dir build/lwip-napt --output-on-failure
 
 ### 以太网共享与 Siri 上板验证
 
-D213EC-DEMO V4.0 上电前请短接 J15。它为以太网 PHY 和 KEYADC 上拉电阻 R157 供电。此次网卡未供电的原因是 J15 未短接；短接后，用户实机确认 AIC8800D40 无线 CarPlay 网络共享可用。
+D213EC-DEMO V4.0 上电前请短接 J15。它为以太网 PHY 和 KEYADC 上拉电阻 R157 供电。用户实机确认，短接 J15 后实体按键恢复正常，AIC8800D40 无线 CarPlay 网络共享也可正常使用。
 
 烧录完整 AIC8800D40 IMG，将以太网接入可访问互联网的 DHCP 网络，并让 iPhone 连接 CarPlay AP。在 MSH 执行：
 
