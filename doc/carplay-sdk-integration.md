@@ -51,10 +51,15 @@ specific behavior.
   the opt-in NAPT path, plus DHCP options, interface routing, queued input,
   receive budgets, and SNTP response checks. `RTCARPLAY_INTERNET_SHARE`
   builds the translator and forwarding policy from the BSD-3-Clause
-  `packages/third-party/lwip-napt` submodule. The RTL8733BS profile enables
-  sharing with 128 entries and static port mapping disabled. The AIC8800D40
-  profile leaves sharing disabled. The Demo owns WAN probing, DHCP/DNS offers
-  and interface selection. The mDNS responder and extra timers remain opt-in.
+  `packages/third-party/lwip-napt` submodule for both D213 profiles (128
+  entries, static port mapping disabled), sharing the GMAC0/RTL8201F board
+  settings. RTL8733BS keeps `RT_WLAN_PROT_LWIP_PBUF_FORCE`; AIC8800D40 uses
+  the WLAN driver's own receive buffers. The Demo owns WAN probing, DHCP/DNS
+  offers and interface selection. NAPT copies or rejects inbound pbuf chains
+  that are shared, read-only or custom and rejects non-writable outbound
+  packets before TTL or checksum mutation; WLAN lwIP adapters serialize netif
+  and DHCP server changes with the lwIP core lock. The mDNS responder and
+  extra timers remain opt-in.
 - **Wireless and Bluetooth** retain the D40/D40L firmware selection, API
   adapters for AP/STA and vendor IEs, Realtek receive ownership, H:4/H:5
   transport handling, BR/EDR pairing persistence and settings registration.
@@ -93,15 +98,27 @@ git submodule update --init --recursive
 cmake -S .ci/internet-share -B build/internet-share -DCMAKE_BUILD_TYPE=Debug
 cmake --build build/internet-share --parallel
 ctest --test-dir build/internet-share --output-on-failure
+cmake -S packages/third-party/lwip-napt -B build/lwip-napt \
+  -DCMAKE_BUILD_TYPE=Debug \
+  -DLWIP_DIR="$PWD/kernel/rt-thread/components/net/lwip/lwip-2.1.2" \
+  -DLWIP_NAPT_HOST_TESTS=ON
+cmake --build build/lwip-napt --parallel
+ctest --test-dir build/lwip-napt --output-on-failure
 ```
 
-For board acceptance, record the image SHA256, board and iPhone/iOS version.
-On RTL8733BS, check wired and wireless projection, audio/video and session
-reconnect. With wireless projection active, check AP and STA connectivity,
-DHCP, DNS, mDNS and local routes. Connect the configured WAN, run `ifconfig`,
+The gateway test runs the actual SDK lwIP core and translator; the routing and
+supervisor tests in `.ci/internet-share` cover the Demo policy and context.
+
+For board acceptance, record the image SHA256, board and iPhone/iOS version,
+raw serial logs and captures. On both RTL8733BS and AIC8800D40, check wired and
+wireless projection, audio/video, Siri interruption and session reconnect.
+With wireless projection active, check AP and STA connectivity, DHCP, DNS,
+mDNS and local routes. Connect the configured WAN, run `ifconfig`,
 `internet_share` and `carplay_connection status`, and verify a phone request
 with cellular disabled. Confirm both NAPT counters and the WAN capture. Unplug
 and reconnect WAN, then renew its address and check that sharing recovers
-after a fresh probe. Repeat local connectivity and projection on AIC8800D40
-with sharing disabled. See the [Demo validation procedure](../application/rt-thread/rt-carplay-demo/docs/internet-sharing.md#required-iphone-acceptance)
+after a fresh probe. On AIC8800D40 also check the Siri/Opus stutter log
+criteria in the [firmware guide](carplay-firmware.md#ethernet-sharing-and-siri-board-validation).
+The new AIC8800D40 image remains `NOT_RUN` on physical hardware until that
+run is recorded. See the [Demo validation procedure](../application/rt-thread/rt-carplay-demo/docs/internet-sharing.md#required-iphone-acceptance)
 for capture details.

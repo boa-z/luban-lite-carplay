@@ -22,3 +22,9 @@ make -C application/rt-thread/rt-carplay-demo BUILD="$scratch/demo" \
 cmake -S .ci/internet-share -B "$scratch/internet-share" -DCMAKE_BUILD_TYPE=Debug
 cmake --build "$scratch/internet-share" --parallel 2
 ctest --test-dir "$scratch/internet-share" --output-on-failure
+cmake -S packages/third-party/lwip-napt -B "$scratch/lwip-napt" \
+    -DCMAKE_BUILD_TYPE=Debug \
+    -DLWIP_DIR="$PWD/kernel/rt-thread/components/net/lwip/lwip-2.1.2" \
+    -DLWIP_NAPT_HOST_TESTS=ON
+cmake --build "$scratch/lwip-napt" --parallel 2
+ctest --test-dir "$scratch/lwip-napt" --output-on-failure

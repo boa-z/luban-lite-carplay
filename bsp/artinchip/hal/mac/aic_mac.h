@@ -159,9 +159,11 @@ typedef struct {
 #define ETH_TX_BUF_SIZE ETH_MAX_PACKET_SIZE
 #endif
 
-/* 5 ethernet driver transmit buffers are used (in a chained linked list)*/
+/* Ethernet driver transmit buffers (chained linked list).  A deeper ring
+ * absorbs Wi-Fi/lwIP burst traffic while DMA drains earlier frames without
+ * returning ERR_MEM from the synchronous linkoutput path. */
 #ifndef ETH_TXBUFNB
-#define ETH_TXBUFNB 8 /* 8  Tx buffers of size ETH_TX_BUF_SIZE */
+#define ETH_TXBUFNB 32 /* 32 Tx buffers of size ETH_TX_BUF_SIZE */
 #endif
 
 #define AICMAC_PBUF_SIZE    LWIP_MEM_ALIGN_SIZE(PBUF_POOL_BUFSIZE)
