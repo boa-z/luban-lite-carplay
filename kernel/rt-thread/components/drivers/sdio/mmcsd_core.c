@@ -37,9 +37,10 @@
 static struct rt_thread mmcsd_detect_thread;
 static rt_uint8_t mmcsd_stack[RT_MMCSD_STACK_SIZE];
 static struct rt_mailbox  mmcsd_detect_mb;
-static rt_uint32_t mmcsd_detect_mb_pool[4];
+/* Each mailbox slot holds a host pointer, including on RV64. */
+static rt_ubase_t mmcsd_detect_mb_pool[4];
 static struct rt_mailbox mmcsd_hotpluge_mb;
-static rt_uint32_t mmcsd_hotpluge_mb_pool[4];
+static rt_ubase_t mmcsd_hotpluge_mb_pool[4];
 static rt_uint32_t allocated_host_num = 0;
 
 void mmcsd_host_lock(struct rt_mmcsd_host *host)
