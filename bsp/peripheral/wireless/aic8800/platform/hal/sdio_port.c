@@ -813,7 +813,7 @@ int aicwf_sdio_probe(struct sdio_func *func)
         sdio_host_mutex = NULL;
     }
     #endif
-    return ret < 0 ? ret : 0;
+    return ret;
 }
 
 int aicwf_sdio_remove(struct sdio_func *func)

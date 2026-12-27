@@ -51,6 +51,8 @@ int aic_wifi_stop_ap(void);
 
 int aic_wifi_set_ps_lvl(int lvl);
 int aic_wifi_get_temp(int32_t *temp);
+/* Driver initialization status: zero on success, negative on failure.
+ * Interface IDs belong to the subsequent STA/AP start operations. */
 int aic_wifi_init(int mode, int chip_id, void *param);
 void aic_wifi_deinit(int mode);
 

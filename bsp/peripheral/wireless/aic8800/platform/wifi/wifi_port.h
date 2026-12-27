@@ -55,6 +55,9 @@ struct aic_wifi_dev
 
 extern struct aic_wifi_dev wifi_dev;
 
+int wifi_if_sdio_init(void);
+int wifi_if_sdio_deinit(void);
+
 extern struct rt_wlan_device * s_wlan_dev;
 extern struct rt_wlan_device * s_ap_dev;
 

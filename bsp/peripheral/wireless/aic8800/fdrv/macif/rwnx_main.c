@@ -882,6 +882,10 @@ int rwnx_fdrv_init(struct rwnx_hw *rwnx_hw)
 
     AIC_LOG_PRINTF("rwnx_fdrv_init enter\n");
 
+    /* The host library allocates this context with rtos_malloc. There is
+     * no network interface ID until a station or AP has been started. */
+    rwnx_hw->net_id = 0;
+
     ret = rwnx_apm_staloss_init(rwnx_hw);
     if (ret) {
         goto err_platon;

@@ -131,18 +131,18 @@ static void aic_wifi_event_register(aic_wifi_event_cb cb)
 extern void aic_wifi_event_callback(AIC_WIFI_EVENT enEvent, aic_wifi_event_data *enData);
 int aic_wifi_init(int mode, int chip_id, void *param)
 {
-    int ret = 0;
     unsigned char mac_addr[6] = {0x88, 0x00, 0x33, 0x77, 0x69, 0x22};
-    unsigned int mac_local[6] = {0};
 
     AIC_LOG_PRINTF("aic_wifi_init, mode=%d\r\n", mode);
     AIC_LOG_PRINTF("release version:%s\r\n", AICWF_RELEASE_VERSION);
 
-    //set_mac_address(mac_addr);
-    ret = aic_wifi_open(mode, param, chip_id);
-    if (ret)
-	{
+    int ret = aic_wifi_open(mode, param, chip_id);
+    if (ret != 0) {
         AIC_LOG_PRINTF("wifi_open fail, ret=%d\n", ret);
+        return ret < 0 ? ret : -1;
+    }
+    if (g_rwnx_hw == NULL) {
+        AIC_LOG_ERROR("wifi_open returned without a hardware context\n");
         return -1;
     }
 
@@ -165,7 +165,7 @@ int aic_wifi_init(int mode, int chip_id, void *param)
     }
 
     AIC_LOG_PRINTF("aic_wifi_init ok\r\n");
-    return g_rwnx_hw->net_id;
+    return ret;
 }
 
 void aic_wifi_deinit(int mode)
