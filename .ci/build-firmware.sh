@@ -24,10 +24,6 @@ mkdir -p "$logs" "$dest"
 exec 9>output/.firmware-build.lock
 flock 9
 export RTCARPLAY_BUILD_COMMIT="${GITHUB_SHA:-$(git rev-parse HEAD)}"
-runtime=application/rt-thread/rt-carplay-demo
-if [[ -f $runtime/runtime/SConscript ]]; then
-    runtime=$runtime/runtime
-fi
 usb_sources=(packages/third-party/cherryusb packages/third-party/cherryusb-luban)
 source_pins() {
     git rev-parse HEAD
@@ -49,7 +45,7 @@ if [[ $mode != verify ]]; then
     scons --apply-def="$config" 2>&1 | tee "$logs/firmware-config.log"
     python3 .ci/hardware_targets.py check "$target"
     cp .config "$logs/firmware.config"
-    scons -c "${usb_sources[@]}" "$runtime/generated" \
+    scons -c "${usb_sources[@]}" application/rt-thread/rt-carplay-demo/generated \
         2>&1 | tee "$logs/firmware-clean.log"
     scons -j"$jobs" 2>&1 | tee "$logs/firmware-build.log"
     source_pins > "$logs/source-pins"
@@ -74,7 +70,7 @@ if [[ $mode != build ]]; then
     fi
     python3 .ci/verify-image.py "${args[@]}"
     if [[ -n $compat ]]; then
-        SDK_ROOT="$PWD" python3 "$runtime/tests/run_ota_worker.py" "$build_images/ota.cpio" "$compat"
+        python3 application/rt-thread/rt-carplay-demo/tests/run_ota_worker.py "$build_images/ota.cpio" "$compat"
     fi
     for file in "${files[@]}"; do
         cp "$build_images/$file" "$dest/"

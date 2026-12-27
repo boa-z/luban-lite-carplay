@@ -30,6 +30,7 @@ jobs:
           formatter=packages/third-party/rt-carplay/scripts/format-code.py
           python3 "$formatter" --check
           python3 "$formatter" --root application/rt-thread/rt-carplay-demo --check
+          python3 "$formatter" --root application/rt-thread/rt-carplay-demo/runtime --check
       - name: Prepare pinned mbedTLS host source
         run: sh packages/third-party/rt-carplay/scripts/fetch-mbedtls.sh
       - name: Test SDK integration

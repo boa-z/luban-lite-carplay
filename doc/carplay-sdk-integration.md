@@ -7,7 +7,8 @@ The ArtInChip Luban-Lite v1.3.3 reference is
 USB Ethernet driver are maintained in their own repositories. This checkout
 owns configuration, ArtInChip adaptation, Bootloader and firmware delivery.
 `application/rt-thread/rt-carplay-demo` builds the Receiver once from
-`packages/third-party/rt-carplay`. The main D213 CarPlay profiles use Demo's
+`packages/third-party/rt-carplay`. The Demo pins [rt-projection-runtime](https://github.com/boa-z/rt-projection-runtime) under runtime for session management, media, USB and wireless. Custom RT-Thread applications can start from its examples/rtthread directory. The Demo owns RTCARPLAY_OTA, update compatibility identifiers and boot health confirmation.
+The main D213 CarPlay profiles use the runtime’s
 native NCM. The ipheth profile separately exercises the optional driver.
 
 ## Source and maintenance
@@ -54,7 +55,7 @@ specific behavior.
   `packages/third-party/lwip-napt` submodule for both D213 profiles (128
   entries, static port mapping disabled), sharing the GMAC0/RTL8201F board
   settings. RTL8733BS keeps `RT_WLAN_PROT_LWIP_PBUF_FORCE`; AIC8800D40 uses
-  the WLAN driver's own receive buffers. The Demo owns WAN probing, DHCP/DNS
+  the WLAN driver's own receive buffers. The runtime owns WAN probing, DHCP/DNS
   offers and interface selection. NAPT copies or rejects inbound pbuf chains
   that are shared, read-only or custom and rejects non-writable outbound
   packets before TTL or checksum mutation; WLAN lwIP adapters serialize netif

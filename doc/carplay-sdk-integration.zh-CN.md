@@ -5,9 +5,10 @@
 原厂 Luban-Lite v1.3.3 基线为 `90a740fe9c1b663ea52ec3f7e1af35acde200aea`。
 主仓维护 ArtInChip 平台适配、配置、Bootloader 与固件交付。
 `rt-carplay` 维护 Receiver 协议，`rt-carplay-demo` 维护应用和 HMI，
-`cherryusb-ipheth` 维护 USB Ethernet。三个 Gitlink 固定版本。
+`cherryusb-ipheth` 维护 USB Ethernet。Demo 通过 runtime 子模块锁定 [rt-projection-runtime](https://github.com/boa-z/rt-projection-runtime)，其中包含连接管理、媒体、USB 和无线适配。自有 RT-Thread 应用可直接使用该仓库的 examples/rtthread。
+RTCARPLAY_OTA、升级兼容标识和启动健康确认由 Demo 管理。
 `application/rt-thread/rt-carplay-demo` 从 `packages/third-party/rt-carplay`
-构建一份 Receiver。正式 D213 目标使用 Demo 原生 NCM，ipheth 有独立验证配置。
+构建一份 Receiver。正式 D213 目标使用 运行时原生 NCM，ipheth 有独立验证配置。
 
 ## 版本与维护策略
 
@@ -38,7 +39,7 @@
 ## SDK 保留项与回归
 
 - WLAN 保留同步取消、悬挂定时器预防和工作对象生命周期修复。移除 RT-Thread 通用对象追踪、清空对象表的恢复逻辑、失效指针定时器诊断。
-- lwIP 保留可选 NAPT 的输入、转发及接口销毁钩子、DHCP 选项、SNTP 回包检查、队列和套接字配置。启用 `RTCARPLAY_INTERNET_SHARE` 时，从 BSD-3-Clause 子模块 `packages/third-party/lwip-napt` 编译转换器和转发策略；两种 D213 配置均启用共享（128 条映射、关闭静态端口映射），复用同一套 GMAC0/RTL8201F 板级设置。RTL8733BS 保持 `RT_WLAN_PROT_LWIP_PBUF_FORCE`，AIC8800D40 使用 WLAN 驱动自带接收缓冲区。Demo 负责上游探测、DHCP/DNS 选项与接口选择。NAPT 对共享、只读或自定义的入向 pbuf 链进行复制或拒绝，并在修改 TTL/校验和前拒绝不可写出向包；WLAN lwIP 适配层以 Core 锁串行化 netif 及 DHCP 服务变更。`RT_LWIP_MDNS` 独立控制 mDNS。
+- lwIP 保留可选 NAPT 的输入、转发及接口销毁钩子、DHCP 选项、SNTP 回包检查、队列和套接字配置。启用 `RTCARPLAY_INTERNET_SHARE` 时，从 BSD-3-Clause 子模块 `packages/third-party/lwip-napt` 编译转换器和转发策略；两种 D213 配置均启用共享（128 条映射、关闭静态端口映射），复用同一套 GMAC0/RTL8201F 板级设置。RTL8733BS 保持 `RT_WLAN_PROT_LWIP_PBUF_FORCE`，AIC8800D40 使用 WLAN 驱动自带接收缓冲区。运行时负责上游探测、DHCP/DNS 选项与接口选择。NAPT 对共享、只读或自定义的入向 pbuf 链进行复制或拒绝，并在修改 TTL/校验和前拒绝不可写出向包；WLAN lwIP 适配层以 Core 锁串行化 netif 及 DHCP 服务变更。`RT_LWIP_MDNS` 独立控制 mDNS。
 - 无线与蓝牙保留 D40/D40L 选型、AP/STA 和 Vendor IE 适配、Realtek 接收缓冲区所有权、BR/EDR 和设置表。D40L 配置独立验证 WLAN，D40 Classic 仅用于 D40。
 - Mbed TLS 和 WebClient 保留 RV64 MPI、AES-CTR 后端、出口网卡绑定和 TLS 校验。板级 OTA 仍需实测时间、证书及更新服务器。
 - BSP/MPP/LVGL 保留 VSync 计数、H.264 缺失 SPS 处理、GUI 启动和触摸唯一所有者。需要实测 Fusion、音视频和触摸的性能与行为。
